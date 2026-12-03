@@ -76,52 +76,169 @@
 
   <section>
     <h2>Tasks and Data</h2>
-    <p>
-      The dataset holds wrist-IMU recordings (6 channels, 100 Hz: three-axis acceleration and
-      angular velocity) of one healthy participant performing two standard clinical exercises,
-      99 recordings each. <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the
-      index finger to the nose, holds it briefly, and returns. <b>Block placement</b>, based on
-      the ARAT grasp subtest, reaches for a block, transports and releases it, and returns.
-      Only the motion of the wrist is recorded, so the joint-angle trajectories behind it have to
-      be inferred.
-    </p>
-    <figure class="figure figure--80">
-      <img src="media4/speed_profile.jpg" alt="Angular speed of one FTN recording and one block placement recording with their movement phases">
-      <figcaption class="figcaption--body">
-        Angular speed of one recording per task. FTN has an outbound movement, a dwell at the nose
-        and a return; block placement is a chain of five movements separated by grasp and release.
-        The model is built to reproduce these features, including the short motions at the start and
-        end of every movement.
-      </figcaption>
-    </figure>
+    <div class="split-fig">
+      <div>
+        <p>
+          The dataset holds wrist-IMU recordings (6 channels at 100 Hz: three-axis acceleration and
+          angular velocity) of one healthy participant performing two standard clinical
+          exercises, 99 recordings each.
+        </p>
+        <p>
+          <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the index finger to the
+          nose, holds it briefly (the <i>dwell</i>), and returns. <b>Block placement</b>, based on the
+          ARAT grasp subtest, reaches for a block, grasps, transports and releases it, and returns —
+          a chain of five movements.
+        </p>
+        <p>
+          Only the motion of the wrist is recorded, so the arm's joint-angle trajectories behind it
+          have to be <b>inferred</b>. Preprocessing detects movement where the angular-velocity
+          magnitude exceeds 20 deg/s and applies a 6 Hz zero-phase Butterworth low-pass filter. Every
+          recording shows the same structure: a short motion at the start, a main movement with one or
+          two speed peaks, small corrective motions at the end, and continuous small oscillations in
+          between. The Brain model has one part for each of these.
+        </p>
+      </div>
+      <figure>
+        <img src="media4/speed_profile.jpg" alt="Angular speed of one FTN recording and one block placement recording with their movement phases">
+        <figcaption>Angular speed of one recording per task: (1) start motion, (2–3) acceleration and deceleration, (4) dwell, (5) return, (6) corrective motion.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section>
     <h2>The Brain Model</h2>
+    <div class="split-fig">
+      <div>
+        <p>
+          The Brain model produces the movement plan that drives the rest of the framework. It works
+          in three stages. <b>Stage 1</b> fits one movement plan to every real recording by
+          optimization. <b>Stage 2</b> turns the fitted plans into a generative model — a density over
+          plans plus three corrections the plan itself cannot carry. <b>Stage 3</b> draws a new plan for
+          every trial, adds the corrections and runs it through the simulator.
+        </p>
+        <p>
+          The <b>simulator</b> <i>S(θ, a, D, seed)</i> is shared by all stages: the plan is expanded to a
+          joint-angle reference, a delayed PD controller drives the five arm joints along it, forward
+          kinematics gives wrist position and forearm orientation, and the sensor model converts that
+          into acceleration and angular velocity with noise. I made the PD loop stiffer than the
+          original (K<sub>P</sub> doubled, damping ratio 1), because the original smoothed away the fast
+          corrective motions and left a bias at the end of every movement.
+        </p>
+      </div>
+      <figure>
+        <img src="media4/framework_stages.jpg" alt="Three-stage overview of the Brain model: fit plans with CMA-ES, build KDE and corrections, generate new trials">
+        <figcaption>Overview of the three stages.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="sub">Movement plan</h3>
     <p>
-      The Brain model works in three stages. In <b>Stage 1</b>, CMA-ES searches for the movement
-      plan whose simulated IMU signal reproduces each real recording. In <b>Stage 2</b>, it builds
-      a kernel density estimate (KDE) of the fitted plans, plus three corrections the plan
-      cannot carry: a phase-locked correction template, random corrective submovements, and small
-      continuous corrections generated with an autoregressive hidden Markov model (AR-HMM). In
-      <b>Stage 3</b>, every new trial draws a plan from the KDE, adds the corrections and runs it
-      through the kinematic and sensor models.
+      A plan is a vector of 60 numbers for FTN (174 for block placement). For each movement, every
+      joint follows its own piecewise polynomial curve — cubic for the outbound movement, quartic for
+      the return — split at a <i>knot</i> into two intervals, with zero velocity at both ends and
+      continuous velocity and acceleration at the knot, solved as a small linear system. On top of
+      this main curve the plan carries a <b>start delay</b>, a small <b>hump</b> (the short motion before
+      the main movement) and two <b>secondary submovements</b> that cover the last part of the distance
+      to the target, imitating the corrective motions at the end. Block placement chains five such
+      movements through four <i>via</i> postures, with pauses at grasp and release.
     </p>
-    <figure class="figure figure--80">
-      <img src="media4/framework_stages.jpg" alt="Three-stage overview of the Brain model: fit plans with CMA-ES, build KDE and corrections, generate new trials">
-    </figure>
+
+    <h3 class="sub">Stage 1 — fitting plans with CMA-ES</h3>
+    <div class="split-fig">
+      <div>
+        <p>
+          For each recording, the plan is found by minimizing a six-term loss:
+          <i>L = E<sub>sig</sub> + 4·E<sub>shape</sub> + E<sub>tvp</sub> + 10<sup>-3</sup>E<sub>prior</sub> + E<sub>box</sub> + E<sub>done</sub></i>.
+          <i>E<sub>sig</sub></i> compares simulated and real gyroscope and acceleration signals sample by
+          sample, normalized by each channel's variance, allowing a time shift of ±0.4 s and weighting
+          the start of every movement six times more. <i>E<sub>shape</sub></i> compares the speed
+          profile of each movement segment, <i>E<sub>tvp</sub></i> the time to the velocity peak,
+          <i>E<sub>prior</sub></i> keeps plans near sensible defaults, <i>E<sub>box</sub></i> penalizes
+          values outside physical bounds, and <i>E<sub>done</sub></i> penalizes a trial in which the arm
+          never reaches the nose and returns.
+        </p>
+        <p>
+          The loss is not differentiable through the simulator, so I use <b>CMA-ES</b>, an
+          evolution strategy that keeps a Gaussian search distribution over plans. Each generation draws
+          16 candidate plans, simulates each, moves the mean toward a weighted average of the best 8, and
+          adapts the step size and covariance. Every fit runs for 600 generations from a default plan.
+          Because the nose posture is unobserved, each recording is first fitted with all five
+          approach postures for 150 generations, and the best one is continued to 600.
+        </p>
+        <p>
+          Over the 98 FTN recordings, the median best loss falls from <b>8.2 to 0.86</b>, while the step
+          size shrinks until the candidates cluster around the best plan.
+        </p>
+      </div>
+      <figure>
+        <img src="media4/cmaes_progress.jpg" alt="CMA-ES progress over 600 generations: loss decreasing from about 8 to below 1, and step size shrinking">
+        <figcaption>FTN, 98 fits: loss of the best candidate so far (top) and step size σ (bottom), median with 10–90% band.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="sub">Stage 2 — density of plans and three corrections</h3>
+    <p>
+      <b>Kernel density estimate with factor analysis.</b> The 98 fitted plans are standardized, and
+      their correlations are described with a 2-factor factor analysis, because 98 plans are too few to
+      estimate a full 60×60 covariance. A new plan picks one fitted plan at random and mixes in a
+      correlated random change: <i>Z̃ = √(1−h²)·Z<sub>i</sub> + h·η</i> with <i>h = 0.2</i> — a
+      mixture of narrow kernels, so draws stay near real plans instead of falling between them.
+    </p>
+    <p>
+      <b>Phase-locked correction template.</b> A fitted plan still misses a movement shape that appears
+      in almost every recording. I estimate the mean difference between the real and the simulated
+      angular-velocity shape as a function of movement phase, by a fixed-point iteration (six updates),
+      and add it to every trial at 0.75 strength.
+    </p>
+    <p>
+      <b>Random corrective events.</b> Real movements contain extra speed-ups and slow-downs whose
+      place and size vary. Each movement gets a Poisson(1) number of events (at most 3), at a random
+      phase, each shaped like a zero-area Mexican-hat pulse <i>ψ(x) = (1−x²)e<sup>−x²/2</sup></i> with a
+      log-normally distributed size (median 40% of the mean speed).
+    </p>
+    <p>
+      <b>AR-HMM corrections.</b> A small continuous wobble remains on all three gyroscope axes. It is
+      generated by an autoregressive hidden Markov model with 4 hidden states and order 3, whose
+      parameters are estimated by expectation maximization from the residual between real signals and
+      the simulated fits. The number of states and the order were chosen by 5-fold cross-validation of
+      the log-likelihood.
+    </p>
+
+    <h3 class="sub">Stage 3 — generation</h3>
+    <p>
+      For every new trial: draw a plan from the KDE, add the template, events and AR-HMM sequence to
+      the joint-angle reference, and simulate with execution noise and sensor noise switched on. The
+      trial's dwell time is given as input (FTN), so unlimited, diverse trials can be generated from
+      the 98 fitted plans.
+    </p>
   </section>
 
   <section>
     <h2>Evaluation</h2>
     <p>
-      Realism is measured with a <b>classifier two-sample test</b>: a small neural network tries to
-      tell generated trials from real recordings, and the AUC says how well it succeeds
-      (0.5 means no separation, 1.0 means complete separation). The network sees only four
-      features of the low-pass filtered angular speed that played no part in building the
-      generator — speed metric, jerk metric, movement arrest period ratio (MAPR) and the number of
-      speed peaks — each corrected for movement duration. This matters because the earlier
-      discriminator mostly picked up sensor noise instead of the movement itself.
+      Realism is measured with a <b>classifier two-sample test (C2ST)</b>: if a classifier cannot tell
+      generated trials from real recordings, its AUC on unseen trials is 0.5. Each trial is reduced to
+      four duration-corrected features of the low-pass filtered angular speed, none of which was used
+      to build the generator: <b>speed metric</b> (mean speed over peak speed), <b>jerk metric</b> (mean
+      absolute jerk over peak speed), <b>MAPR</b> (share of time above 10% of peak speed) and the
+      <b>number of speed peaks</b>. These are standard measures for assessing movement after stroke, and
+      the correction removes the trivial effect that slower movements are less smooth. Because the
+      classifier sees only the filtered movement, sensor noise — which the earlier discriminator
+      relied on — cannot give the synthetic data away.
+    </p>
+    <div class="figpair">
+      <figure>
+        <img src="media4/c2st_pipeline.jpg" alt="C2ST pipeline: draw trials, split in half, train network, test AUC, median over 50 draws">
+        <figcaption>One draw: all real recordings plus the same number of generated trials are split in halves at random; the network is trained on one half and its AUC measured on the other. The median over 50 draws is reported.</figcaption>
+      </figure>
+      <figure>
+        <img src="media4/classifier_nn.jpg" alt="Classifier network: four features, 20 ReLU hidden units, sigmoid output">
+        <figcaption>The classifier: a neural network with one hidden layer of 20 ReLU units and a sigmoid output (121 parameters), trained with cross-entropy plus L2 penalty (α = 10) using Adam, with early stopping.</figcaption>
+      </figure>
+    </div>
+    <p>
+      To see which features the network relies on, I also permute one feature at a time and measure how
+      much the test AUC drops, next to the AUC of each feature alone.
     </p>
   </section>
 
@@ -171,17 +288,16 @@
       corrections and noise are drawn anew. The same trials can be played on a 3D character in
       Blender through the arm model.
     </p>
-    <figure class="figure figure--80">
-      <img src="media4/trial_vs_real.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
-    </figure>
-    <figure class="figure figure--80">
-      <img src="media4/blender_ftn.jpg" alt="FTN played on a Blender character: existing Brain model on top, three generated trials below">
-      <figcaption class="figcaption--body">
-        FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return.
-        Top row: the existing Brain model; rows 2–4: three generated trials. The red band on the
-        wrist is the IMU. Every trial reaches the nose, but the path of the hand differs.
-      </figcaption>
-    </figure>
+    <div class="figpair">
+      <figure>
+        <img src="media4/trial_vs_real.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
+        <figcaption>One generated FTN trial (solid) over its source recording (dashed), all six IMU channels.</figcaption>
+      </figure>
+      <figure>
+        <img src="media4/blender_ftn.jpg" alt="FTN played on a Blender character: existing Brain model on top, three generated trials below">
+        <figcaption>FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return. Top row: existing Brain model; rows 2–4: generated trials. The red band on the wrist is the IMU.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section>
