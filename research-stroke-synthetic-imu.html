@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Synthetic Data Generation for Stroke Rehabilitation Models | Seihwan Jung</title>
+<meta name="description" content="A simulation framework that generates synthetic wrist-IMU data of stroke rehabilitation exercises (finger-to-nose, block placement). A new Brain model brings generated data much closer to real recordings.">
+<link rel="canonical" href="https://seihwan-jung.github.io/research-stroke-synthetic-imu.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Synthetic IMU Data for Stroke Rehabilitation — Seihwan Jung">
+<meta property="og:description" content="A new Brain model for synthetic wrist-IMU data of rehabilitation movements, evaluated with classifier two-sample tests against real recordings.">
+<meta property="og:image" content="https://seihwan-jung.github.io/media4/block_synthetic_poster.jpg">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-name" href="index.html">Seihwan Jung</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cv.html">CV</a></li>
+      <li class="has-sub">
+        <a href="index.html#research" class="active">Projects</a>
+        <ul class="subnav">
+          <li><a href="research-stroke-synthetic-imu.html">Synthetic Data Generation for Stroke Rehabilitation Models</a></li>
+          <li><a href="research-passive-abd-hand.html">Enhancing Grasp Stability in Prosthetic Hands via Passive Finger Abduction/Adduction</a></li>
+          <li><a href="research-imu-teleop-arm.html">Wireless IMU Teleoperation of a Robotic Arm</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<header class="pagehead">
+  <div class="wrap">
+    <h1>Synthetic Data Generation for Stroke Rehabilitation Models</h1>
+    <p>
+      A Brain model that generates realistic wrist-IMU signals of rehabilitation movements ·
+      Research in progress, Age-Appropriate Human–Machine Systems (AHMS), TU Berlin
+    </p>
+  </div>
+</header>
+
+<div class="wrap article">
+
+  <section>
+    <h2>Overview</h2>
+    <div class="overview-split">
+      <div>
+        <p>
+          Structured rehabilitation is essential after a stroke, and a low-cost IMU worn on the
+          wrist could support models that help improve upper-limb motor function. Training such
+          models needs IMU signals of rehabilitation movements, but recording them from people is
+          slow and expensive. So the goal is to <b>synthesize</b> these signals with a simulation
+          framework made of three models: a <b>Brain model</b> that generates the movement
+          trajectory, a <b>kinematic model</b> that computes the arm motion, and a <b>sensor
+          model</b> that adds noise.
+        </p>
+        <p>
+          My work replaces the Brain model. The existing one hands the five arm joint angles to
+          the kinematic model as step functions, so the synthetic signals are easy to tell apart
+          from real ones — a random-forest discriminator separated them with an accuracy of 0.92,
+          and the median angular rate was about 28% lower than in real movements. The new Brain
+          model generates richer movement plans that vary the way real movements vary.
+        </p>
+      </div>
+      <figure class="figure overview-fig">
+        <video src="media4/block_synthetic.mp4" poster="media4/block_synthetic_poster.jpg" autoplay muted loop playsinline controls preload="metadata" style="width:100%; display:block;"></video>
+        <figcaption>A generated block-placement trial, played on the Blender character.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tasks and Data</h2>
+    <p>
+      The dataset holds wrist-IMU recordings (6 channels, 100 Hz: three-axis acceleration and
+      angular velocity) of one healthy participant performing two standard clinical exercises,
+      99 recordings each. <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the
+      index finger to the nose, holds it briefly, and returns. <b>Block placement</b>, based on
+      the ARAT grasp subtest, reaches for a block, transports and releases it, and returns.
+      Only the motion of the wrist is recorded, so the joint-angle trajectories behind it have to
+      be inferred.
+    </p>
+    <figure class="figure figure--80">
+      <img src="media4/speed_profile.jpg" alt="Angular speed of one FTN recording and one block placement recording with their movement phases">
+      <figcaption class="figcaption--body">
+        Angular speed of one recording per task. FTN has an outbound movement, a dwell at the nose
+        and a return; block placement is a chain of five movements separated by grasp and release.
+        The model is built to reproduce these features, including the short motions at the start and
+        end of every movement.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The Brain Model</h2>
+    <p>
+      The Brain model works in three stages. In <b>Stage 1</b>, CMA-ES searches for the movement
+      plan whose simulated IMU signal reproduces each real recording. In <b>Stage 2</b>, it builds
+      a kernel density estimate (KDE) of the fitted plans, plus three corrections the plan
+      cannot carry: a phase-locked correction template, random corrective submovements, and small
+      continuous corrections generated with an autoregressive hidden Markov model (AR-HMM). In
+      <b>Stage 3</b>, every new trial draws a plan from the KDE, adds the corrections and runs it
+      through the kinematic and sensor models.
+    </p>
+    <figure class="figure figure--80">
+      <img src="media4/framework_stages.jpg" alt="Three-stage overview of the Brain model: fit plans with CMA-ES, build KDE and corrections, generate new trials">
+    </figure>
+  </section>
+
+  <section>
+    <h2>Evaluation</h2>
+    <p>
+      Realism is measured with a <b>classifier two-sample test</b>: a small neural network tries to
+      tell generated trials from real recordings, and the AUC says how well it succeeds
+      (0.5 means no separation, 1.0 means complete separation). The network sees only four
+      features of the low-pass filtered angular speed that played no part in building the
+      generator — speed metric, jerk metric, movement arrest period ratio (MAPR) and the number of
+      speed peaks — each corrected for movement duration. This matters because the earlier
+      discriminator mostly picked up sensor noise instead of the movement itself.
+    </p>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <p>
+      Against the real recordings, the classifier separates the new generated trials with an AUC of
+      <b>0.62 for FTN</b> and <b>0.79 for block placement</b>, compared with 0.86 and 1.00 for
+      the trials of the existing Brain model. For FTN the accuracy (0.52) is close to chance, while
+      block placement is still clearly distinguishable.
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Existing Brain model (AUC)</th><th>This work (AUC)</th><th>This work (accuracy)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Finger-to-nose</td><td>0.86</td><td><b>0.62</b></td><td>0.52</td></tr>
+        <tr><td>Block placement</td><td>1.00</td><td><b>0.79</b></td><td>0.71</td></tr>
+      </tbody>
+    </table>
+
+    <div class="video-compare">
+      <figure>
+        <img src="media4/classifier_hist.jpg" alt="Distribution of classifier output for real and generated trials, FTN and block placement">
+        <figcaption>Classifier output on real (black) and generated (orange) trials.</figcaption>
+      </figure>
+      <figure>
+        <img src="media4/classifier_roc.jpg" alt="ROC curves of the classifier two-sample test for FTN and block placement">
+        <figcaption>ROC curves; the FTN curves stay close to chance.</figcaption>
+      </figure>
+    </div>
+
+    <p>
+      The new model also fixes the speed gap of the old one: the median angular speed of the
+      existing FTN takes was 26% below the recordings, while the new trials (122 deg/s) sit close
+      to the real median (132 deg/s). For block placement, the old model reached almost four times
+      the peak speed of the recordings; the new one stays at 208 deg/s against 188 deg/s.
+    </p>
+  </section>
+
+  <section>
+    <h2>Generated Examples</h2>
+    <p>
+      A generated FTN trial (solid) laid over the real recording it was drawn from (dashed): the
+      shape, timing and amplitude follow the recording, but the trial is not a copy — plan,
+      corrections and noise are drawn anew. The same trials can be played on a 3D character in
+      Blender through the arm model.
+    </p>
+    <figure class="figure figure--80">
+      <img src="media4/trial_vs_real.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
+    </figure>
+    <figure class="figure figure--80">
+      <img src="media4/blender_ftn.jpg" alt="FTN played on a Blender character: existing Brain model on top, three generated trials below">
+      <figcaption class="figcaption--body">
+        FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return.
+        Top row: the existing Brain model; rows 2–4: three generated trials. The red band on the
+        wrist is the IMU. Every trial reaches the nose, but the path of the hand differs.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Limitations</h2>
+    <p>
+      The data comes from <b>one healthy participant</b> (79 complete FTN and 81 complete block
+      recordings), so the generator has not been tested on other people or on patients. The
+      evaluation uses the same recordings the plans were fitted to; too few recordings exist to set
+      some aside as a test set, so it shows realism, not generalization to new recordings. Block
+      placement is still separable (lower mean speed relative to the peak, more speed peaks).
+    </p>
+    <p>
+      A single wrist IMU does not measure where the hand is. A generated trial is a plausible
+      <i>wrist-IMU signal</i>, but its joint-angle path and hand path need not be realistic — in the
+      Blender playback of generated block trials, for example, the hand stays near table height
+      instead of lifting the block onto the shelf. Whether the synthetic signals actually help train
+      models for stroke patients has not been tested yet.
+    </p>
+  </section>
+
+  <section>
+    <h2>Bachelor's Thesis</h2>
+    <p>
+      <b>Development of a Simulation Framework for Synthetic IMU Data Generation in Medical
+      Rehabilitation: Brain Model</b> — to be published (forthcoming). The thesis and further
+      demos will be added here once finalized.
+    </p>
+  </section>
+
+  <a class="backlink" href="index.html#research">← Back to all projects</a>
+
+</div>
+
+<footer>
+  <div class="wrap f-grid">
+    <div>
+      <div class="f-name">Seihwan Jung</div>
+      <p>Seoul National University</p>
+      <p><a href="mailto:sehwan1234@snu.ac.kr">sehwan1234@snu.ac.kr</a></p>
+    </div>
+    <div class="f-links">
+      <a href="index.html">Home</a>
+      <a href="cv.html">CV</a>
+      <a href="index.html#research">Projects</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
