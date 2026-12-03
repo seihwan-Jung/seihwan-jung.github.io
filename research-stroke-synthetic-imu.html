@@ -8,7 +8,7 @@
 <meta name="description" content="A simulation framework that generates synthetic wrist-IMU data of stroke rehabilitation exercises (finger-to-nose, block placement). A new Brain model brings generated data much closer to real recordings.">
 <link rel="canonical" href="https://seihwan-jung.github.io/research-stroke-synthetic-imu.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Synthetic IMU Data for Stroke Rehabilitation — Seihwan Jung">
+<meta property="og:title" content="Synthetic IMU Data for Stroke Rehabilitation | Seihwan Jung">
 <meta property="og:description" content="A new Brain model for synthetic wrist-IMU data of rehabilitation movements, evaluated with classifier two-sample tests against real recordings.">
 <meta property="og:image" content="https://seihwan-jung.github.io/media4/block_synthetic_poster.jpg">
 
@@ -59,10 +59,14 @@
           trajectory, a <b>kinematic model</b> that computes the arm motion, and a <b>sensor
           model</b> that adds noise.
         </p>
+        <figure style="margin: 14px 0 14px;">
+          <img src="media4/framework_fig1.jpg" alt="Framework structure: Brain model, kinematic model, sensor model; the Brain model is modified in this work" style="display:block; width:100%; max-width:640px; height:auto;">
+          <figcaption style="font-size:12.5px; color:var(--ink-3); margin-top:6px;">Structure of the simulation framework. The Brain model (red) is the part replaced in this work.</figcaption>
+        </figure>
         <p>
           My work replaces the Brain model. The existing one hands the five arm joint angles to
           the kinematic model as step functions, so the synthetic signals are easy to tell apart
-          from real ones — a random-forest discriminator separated them with an accuracy of 0.92,
+          from real ones: a random-forest discriminator separated them with an accuracy of 0.92,
           and the median angular rate was about 28% lower than in real movements. The new Brain
           model generates richer movement plans that vary the way real movements vary.
         </p>
@@ -86,7 +90,7 @@
         <p>
           <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the index finger to the
           nose, holds it briefly (the <i>dwell</i>), and returns. <b>Block placement</b>, based on the
-          ARAT grasp subtest, reaches for a block, grasps, transports and releases it, and returns —
+          ARAT grasp subtest, reaches for a block, grasps, transports and releases it, and returns,
           a chain of five movements.
         </p>
         <p>
@@ -112,7 +116,7 @@
         <p>
           The Brain model produces the movement plan that drives the rest of the framework. It works
           in three stages. <b>Stage 1</b> fits one movement plan to every real recording by
-          optimization. <b>Stage 2</b> turns the fitted plans into a generative model — a density over
+          optimization. <b>Stage 2</b> turns the fitted plans into a generative model: a density over
           plans plus three corrections the plan itself cannot carry. <b>Stage 3</b> draws a new plan for
           every trial, adds the corrections and runs it through the simulator.
         </p>
@@ -134,8 +138,8 @@
     <h3 class="sub">Movement plan</h3>
     <p>
       A plan is a vector of 60 numbers for FTN (174 for block placement). For each movement, every
-      joint follows its own piecewise polynomial curve — cubic for the outbound movement, quartic for
-      the return — split at a <i>knot</i> into two intervals, with zero velocity at both ends and
+      joint follows its own piecewise polynomial curve (cubic for the outbound movement, quartic for
+      the return), split at a <i>knot</i> into two intervals, with zero velocity at both ends and
       continuous velocity and acceleration at the knot, solved as a small linear system. On top of
       this main curve the plan carries a <b>start delay</b>, a small <b>hump</b> (the short motion before
       the main movement) and two <b>secondary submovements</b> that cover the last part of the distance
@@ -143,7 +147,7 @@
       movements through four <i>via</i> postures, with pauses at grasp and release.
     </p>
 
-    <h3 class="sub">Stage 1 — fitting plans with CMA-ES</h3>
+    <h3 class="sub">Stage 1: fitting plans with CMA-ES</h3>
     <div class="split-fig">
       <div>
         <p>
@@ -176,12 +180,12 @@
       </figure>
     </div>
 
-    <h3 class="sub">Stage 2 — density of plans and three corrections</h3>
+    <h3 class="sub">Stage 2: density of plans and three corrections</h3>
     <p>
       <b>Kernel density estimate with factor analysis.</b> The 98 fitted plans are standardized, and
       their correlations are described with a 2-factor factor analysis, because 98 plans are too few to
       estimate a full 60×60 covariance. A new plan picks one fitted plan at random and mixes in a
-      correlated random change: <i>Z̃ = √(1−h²)·Z<sub>i</sub> + h·η</i> with <i>h = 0.2</i> — a
+      correlated random change: <i>Z̃ = √(1−h²)·Z<sub>i</sub> + h·η</i> with <i>h = 0.2</i>, a
       mixture of narrow kernels, so draws stay near real plans instead of falling between them.
     </p>
     <p>
@@ -204,7 +208,7 @@
       the log-likelihood.
     </p>
 
-    <h3 class="sub">Stage 3 — generation</h3>
+    <h3 class="sub">Stage 3: generation</h3>
     <p>
       For every new trial: draw a plan from the KDE, add the template, events and AR-HMM sequence to
       the joint-angle reference, and simulate with execution noise and sensor noise switched on. The
@@ -223,8 +227,8 @@
       absolute jerk over peak speed), <b>MAPR</b> (share of time above 10% of peak speed) and the
       <b>number of speed peaks</b>. These are standard measures for assessing movement after stroke, and
       the correction removes the trivial effect that slower movements are less smooth. Because the
-      classifier sees only the filtered movement, sensor noise — which the earlier discriminator
-      relied on — cannot give the synthetic data away.
+      classifier sees only the filtered movement, sensor noise (which the earlier discriminator
+      relied on) cannot give the synthetic data away.
     </p>
     <div class="figpair">
       <figure>
@@ -283,19 +287,32 @@
   <section>
     <h2>Generated Examples</h2>
     <p>
-      A generated FTN trial (solid) laid over the real recording it was drawn from (dashed): the
-      shape, timing and amplitude follow the recording, but the trial is not a copy — plan,
-      corrections and noise are drawn anew. The same trials can be played on a 3D character in
-      Blender through the arm model.
+      Generated trials (solid) laid over the real recording each was drawn from (dashed), for FTN
+      and for block placement. Shape, timing and amplitude follow the recording, but a trial is not
+      a copy: plan, corrections and noise are drawn anew. The same trials can be played on a 3D
+      character in Blender through the arm model.
     </p>
     <div class="figpair">
       <figure>
-        <img src="media4/trial_vs_real.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
-        <figcaption>One generated FTN trial (solid) over its source recording (dashed), all six IMU channels.</figcaption>
+        <img src="media4/trial_gyro_ftn.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
+        <figcaption>FTN: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
       </figure>
       <figure>
+        <img src="media4/trial_gyro_block.jpg" alt="A generated block placement trial over its source recording across six IMU channels">
+        <figcaption>Block placement: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
+      </figure>
+    </div>
+    <div class="split-fig">
+      <div>
+        <p>
+          FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return.
+          The top row is the existing Brain model and rows 2 to 4 are generated trials. The red band
+          on the wrist is the IMU. Every generated trial reaches the nose, but the path of the hand
+          differs between trials.
+        </p>
+      </div>
+      <figure>
         <img src="media4/blender_ftn.jpg" alt="FTN played on a Blender character: existing Brain model on top, three generated trials below">
-        <figcaption>FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return. Top row: existing Brain model; rows 2–4: generated trials. The red band on the wrist is the IMU.</figcaption>
       </figure>
     </div>
   </section>
@@ -311,7 +328,7 @@
     </p>
     <p>
       A single wrist IMU does not measure where the hand is. A generated trial is a plausible
-      <i>wrist-IMU signal</i>, but its joint-angle path and hand path need not be realistic — in the
+      <i>wrist-IMU signal</i>, but its joint-angle path and hand path need not be realistic; in the
       Blender playback of generated block trials, for example, the hand stays near table height
       instead of lifting the block onto the shelf. Whether the synthetic signals actually help train
       models for stroke patients has not been tested yet.
@@ -322,7 +339,7 @@
     <h2>Bachelor's Thesis</h2>
     <p>
       <b>Development of a Simulation Framework for Synthetic IMU Data Generation in Medical
-      Rehabilitation: Brain Model</b> — to be published (forthcoming). The thesis and further
+      Rehabilitation: Brain Model</b>, to be published (forthcoming). The thesis and further
       demos will be added here once finalized.
     </p>
   </section>
