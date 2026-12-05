@@ -70,46 +70,81 @@
   </section>
 
   <section>
-    <h2>Adaptive Parallel Gripper</h2>
+    <h2>Design Iterations</h2>
     <p>
-      The gripper is an <b>adaptive parallel gripper</b> built from springs and a linkage mechanism.
-      It starts in a parallel configuration, and the springs let each finger component rotate
-      independently from that initial position. When it closes on an object, every finger therefore
-      conforms to the object's geometry and the external conditions on its own, so a single
-      mechanism can hold objects of different shapes.
+      The gripper went through three versions. Each one fixed a problem that showed up while
+      testing the previous one.
     </p>
-    <div class="figpair">
-      <figure>
-        <img src="media5/gripper_cad.jpg" alt="CAD model of the adaptive parallel gripper">
-        <figcaption>CAD model of the gripper.</figcaption>
-      </figure>
-      <figure>
-        <img src="media5/gripper_v1.jpg" alt="3D-printed gripper holding a small bottle">
-        <figcaption>Physical model holding an object.</figcaption>
-      </figure>
-    </div>
-  </section>
 
-  <section>
-    <h2>Rework Before the Competition</h2>
+    <h3 class="sub">1. Single-jaw rotating gripper</h3>
+    <div class="split-fig">
+      <div>
+        <p>
+          I first assumed that the simplest design would be the most rigid and the easiest to
+          control: one jaw rotating against a fixed side. The grooves hold rubber bands and sponge
+          pads and also make the part lighter.
+        </p>
+        <p>
+          Testing showed the opposite. Because only one side rotated, the angle of the contact
+          surface kept changing while grasping, which made the gripper hard to control. A parallel
+          gripper turned out to be easier to operate and more effective for grasping.
+        </p>
+      </div>
+      <div class="figpair" style="margin:0;">
+        <figure><img src="media5/single_jaw_cad.jpg" alt="CAD model of the single-jaw rotating gripper"><figcaption>CAD model</figcaption></figure>
+        <figure><img src="media5/single_jaw_physical.jpg" alt="Physical single-jaw rotating gripper with grooves"><figcaption>Physical model</figcaption></figure>
+      </div>
+    </div>
+
+    <h3 class="sub">2. Parallel adaptive gripper</h3>
     <p>
-      The gripper broke the day before the competition, so I replaced the <b>entire spring
-      assembly</b> and used the chance to improve the design:
+      The second version is an <b>adaptive parallel gripper</b> built from springs and a linkage.
+      The springs let each grasping segment rotate automatically away from the initial parallel
+      alignment, from 0° up to 65°, so the gripper conforms to curved objects and maximizes the
+      contact area. The spring restoring force applies a gripping force that does not depend on the
+      main actuator's torque, and the segments return to their initial configuration once the
+      object is released.
+    </p>
+    <div class="figtrio">
+      <figure><img src="media5/gripper_cad.jpg" alt="CAD model of the parallel adaptive gripper"><figcaption>CAD model</figcaption></figure>
+      <figure><img src="media5/gripper_v1.jpg" alt="Parallel adaptive gripper conforming to a bottle"><figcaption>Conforming to a curved object</figcaption></figure>
+      <figure><img src="media5/adaptive_rotation.jpg" alt="Rotation range of a grasping segment in CAD"><figcaption>Rotation range of a segment</figcaption></figure>
+    </div>
+    <p>
+      With a motor torque of 0.92 N·m and the finger joint 35.3 mm from the gears, each finger
+      pushes with 0.92 / 0.0353 ≈ <b>26 N</b> (2.65 kgf), <b>52 N</b> (5.3 kgf) in total. During
+      trials, however, unforeseen dynamic loads fractured the spring components, and testing showed
+      that a wider opening range (stroke) was needed for larger objects.
+    </p>
+
+    <h3 class="sub">3. Final parallel gripper</h3>
+    <p>
+      The final version was built after the gripper broke the day before the competition.
+      Compared with the second version:
     </p>
     <ul>
-      <li>The fingertip was redesigned with a <b>larger angle</b>, and only the end section uses a different rubber material.</li>
-      <li>The overall size of the gripper was <b>enlarged</b>.</li>
+      <li>The overall size is about <b>50% larger</b>, for a wider stroke.</li>
+      <li>The grasping components are <b>simplified</b> to improve stability and gripping performance.</li>
+      <li>The contact face has a <b>1.5° incline</b>, so an object held at the tips fits tightly.</li>
+      <li><b>3D-printed bolts and nuts</b> join the linkages instead of metal hardware, to save weight.</li>
+      <li>Sponge and rubber pads cover the inner and outer surfaces for friction, and the tips use a different rubber and sponge to grasp small objects.</li>
     </ul>
-    <div class="figpair">
-      <figure>
-        <img src="media5/gripper_final.jpg" alt="The reworked gripper with the redesigned tips">
-        <figcaption>The reworked gripper used in the competition.</figcaption>
-      </figure>
-      <figure>
-        <img src="media5/tip_cad.jpg" alt="CAD view of the fingertip slope">
-        <figcaption>Fingertip slope in CAD.</figcaption>
-      </figure>
+    <div class="figtrio">
+      <figure><img src="media5/tip_cad.jpg" alt="CAD measurement of the 1.5 degree tip incline"><figcaption>Tip incline in CAD</figcaption></figure>
+      <figure><img src="media5/gripper_final.jpg" alt="The final parallel gripper"><figcaption>Physical model</figcaption></figure>
+      <figure><img src="media5/final_finger_cad.jpg" alt="CAD model of a final gripper finger"><figcaption>Finger CAD model</figcaption></figure>
     </div>
+    <p>
+      With the finger joint now 53 mm from the gears, each finger pushes with 0.92 / 0.053 ≈
+      <b>17.4 N</b> (1.8 kgf), 34.8 N in total. Gripping at the very tip gives about 2 × 0.92 / 0.1
+      = 18.4 N. In practice an object is held about 2 cm inside the tip at roughly 45°, which gives
+      2 × (0.92 / 0.05) × sin 45° × 0.6 ≈ <b>15.6 N</b> (1.6 kgf).
+    </p>
+    <p>
+      The final gripper gave up the adaptability and some of the gripping force of the second
+      version, but its structure was much more stable and it could grasp larger objects. Since the
+      competition objects were light, the lower force was enough to handle them reliably.
+    </p>
   </section>
 
   <section>
