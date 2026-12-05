@@ -718,3 +718,12 @@ footer a:hover { color: var(--orange); }
   .figtrio { grid-template-columns: minmax(0, 1fr); }
   .split-fig img, .figpair img, .split-fig video, .overview-fig video.vid-cap { max-height: 240px; }
 }
+
+/* gripper page: smaller figures so each section fits on one screen */
+.compact-figs .split-fig { grid-template-columns: minmax(0, 1fr) 340px; }
+.compact-figs .split-fig img, .compact-figs .split-fig video, .compact-figs .figpair img { max-height: 200px; }
+.compact-figs .figtrio img { max-height: 170px; }
+@media (max-width: 900px) {
+  .compact-figs .split-fig { grid-template-columns: minmax(0, 1fr); }
+  .compact-figs .split-fig img, .compact-figs .split-fig video, .compact-figs .figpair img, .compact-figs .figtrio img { max-height: 180px; }
+}
