@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Adaptive Gripper for the CED Robocon Robot | Seihwan Jung</title>
+<meta name="description" content="A spring-and-linkage adaptive parallel gripper designed and built for Team 12 Gwanak Dynamics in the Creative Engineering Design Robocon at Seoul National University.">
+<link rel="canonical" href="https://seihwan-jung.github.io/research-robocon-gripper.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Adaptive Gripper for the CED Robocon Robot | Seihwan Jung">
+<meta property="og:description" content="A spring-and-linkage adaptive parallel gripper for a Robocon robot, 2nd place.">
+<meta property="og:image" content="https://seihwan-jung.github.io/media5/gripper_final.jpg">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-name" href="index.html">Seihwan Jung</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cv.html">CV</a></li>
+      <li class="has-sub">
+        <a href="index.html#research">Projects</a>
+        <ul class="subnav">
+          <li><a href="research-stroke-synthetic-imu.html">Synthetic Data Generation for Stroke Rehabilitation Models</a></li>
+          <li><a href="research-passive-abd-hand.html">Enhancing Grasp Stability in Prosthetic Hands via Passive Finger Abduction/Adduction</a></li>
+          <li><a href="research-imu-teleop-arm.html">Wireless IMU Teleoperation of a Robotic Arm</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<header class="pagehead">
+  <div class="wrap">
+    <h1>Adaptive Gripper for the CED Robocon Robot</h1>
+    <p>
+      A spring-and-linkage adaptive parallel gripper, designed and built by me ·
+      Team 12 Gwanak Dynamics, Creative Engineering Design Robocon, SNU (2nd place)
+    </p>
+  </div>
+</header>
+
+<div class="wrap article">
+
+  <section>
+    <h2>Overview</h2>
+    <div class="split-fig">
+      <div>
+        <p>
+          For the Creative Engineering Design Robocon, Team 12 (Gwanak Dynamics) built a competition
+          robot: an engineer car carrying a five-joint robot arm with a gripper, plus a separate line
+          tracer. The work was divided among the team members. <b>I designed and built the gripper
+          entirely by myself</b>; the rest of the robot was shared with my teammates, so this page
+          focuses on the gripper.
+        </p>
+        <p>
+          The design goal for the gripper was to handle diverse objects and place them stably into
+          the car.
+        </p>
+      </div>
+      <figure>
+        <img src="media5/robot_overall.jpg" alt="The team's robot: engineer car with a robot arm and gripper">
+        <figcaption>The team's robot: an engineer car with the robot arm and gripper.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Design Iterations</h2>
+    <p>
+      The gripper went through three versions. Each one fixed a problem that showed up while
+      testing the previous one.
+    </p>
+
+    <h3 class="sub">1. Single-jaw rotating gripper</h3>
+    <div class="split-fig">
+      <div>
+        <p>
+          I first assumed that the simplest design would be the most rigid and the easiest to
+          control: one jaw rotating against a fixed side. The grooves hold rubber bands and sponge
+          pads and also make the part lighter.
+        </p>
+        <p>
+          Testing showed the opposite. Because only one side rotated, the angle of the contact
+          surface kept changing while grasping, which made the gripper hard to control. A parallel
+          gripper turned out to be easier to operate and more effective for grasping.
+        </p>
+      </div>
+      <div class="figpair" style="margin:0;">
+        <figure><img src="media5/single_jaw_cad.jpg" alt="CAD model of the single-jaw rotating gripper"><figcaption>CAD model</figcaption></figure>
+        <figure><img src="media5/single_jaw_physical.jpg" alt="Physical single-jaw rotating gripper with grooves"><figcaption>Physical model</figcaption></figure>
+      </div>
+    </div>
+
+    <h3 class="sub">2. Parallel adaptive gripper</h3>
+    <p>
+      The second version is an <b>adaptive parallel gripper</b> built from springs and a linkage.
+      The springs let each grasping segment rotate automatically away from the initial parallel
+      alignment, from 0° up to 65°, so the gripper conforms to curved objects and maximizes the
+      contact area. The spring restoring force applies a gripping force that does not depend on the
+      main actuator's torque, and the segments return to their initial configuration once the
+      object is released.
+    </p>
+    <div class="figtrio">
+      <figure><img src="media5/gripper_cad.jpg" alt="CAD model of the parallel adaptive gripper"><figcaption>CAD model</figcaption></figure>
+      <figure><img src="media5/gripper_v1.jpg" alt="Parallel adaptive gripper conforming to a bottle"><figcaption>Conforming to a curved object</figcaption></figure>
+      <figure><img src="media5/adaptive_rotation.jpg" alt="Rotation range of a grasping segment in CAD"><figcaption>Rotation range of a segment</figcaption></figure>
+    </div>
+    <p>
+      With a motor torque of 0.92 N·m and the finger joint 35.3 mm from the gears, each finger
+      pushes with 0.92 / 0.0353 ≈ <b>26 N</b> (2.65 kgf), <b>52 N</b> (5.3 kgf) in total. During
+      trials, however, unforeseen dynamic loads fractured the spring components, and testing showed
+      that a wider opening range (stroke) was needed for larger objects.
+    </p>
+
+    <h3 class="sub">3. Final parallel gripper</h3>
+    <p>
+      The final version was built after the gripper broke the day before the competition.
+      Compared with the second version:
+    </p>
+    <ul>
+      <li>The overall size is about <b>50% larger</b>, for a wider stroke.</li>
+      <li>The grasping components are <b>simplified</b> to improve stability and gripping performance.</li>
+      <li>The contact face has a <b>1.5° incline</b>, so an object held at the tips fits tightly.</li>
+      <li><b>3D-printed bolts and nuts</b> join the linkages instead of metal hardware, to save weight.</li>
+      <li>Sponge and rubber pads cover the inner and outer surfaces for friction, and the tips use a different rubber and sponge to grasp small objects.</li>
+    </ul>
+    <div class="figtrio">
+      <figure><img src="media5/tip_cad.jpg" alt="CAD measurement of the 1.5 degree tip incline"><figcaption>Tip incline in CAD</figcaption></figure>
+      <figure><img src="media5/gripper_final.jpg" alt="The final parallel gripper"><figcaption>Physical model</figcaption></figure>
+      <figure><img src="media5/final_finger_cad.jpg" alt="CAD model of a final gripper finger"><figcaption>Finger CAD model</figcaption></figure>
+    </div>
+    <p>
+      With the finger joint now 53 mm from the gears, each finger pushes with 0.92 / 0.053 ≈
+      <b>17.4 N</b> (1.8 kgf), 34.8 N in total. Gripping at the very tip gives about 2 × 0.92 / 0.1
+      = 18.4 N. In practice an object is held about 2 cm inside the tip at roughly 45°, which gives
+      2 × (0.92 / 0.05) × sin 45° × 0.6 ≈ <b>15.6 N</b> (1.6 kgf).
+    </p>
+    <p>
+      The final gripper gave up the adaptability and some of the gripping force of the second
+      version, but its structure was much more stable and it could grasp larger objects. Since the
+      competition objects were light, the lower force was enough to handle them reliably.
+    </p>
+  </section>
+
+  <section>
+    <h2>In the Competition</h2>
+    <div class="split-fig">
+      <div>
+        <p>
+          Mounted at the end of the robot arm, the gripper picks up objects of different shapes
+          during the Robocon and places them into the car.
+        </p>
+      </div>
+      <figure>
+        <video src="media5/competition.mp4" poster="media5/competition_poster.jpg" autoplay muted loop playsinline controls preload="metadata"></video>
+        <figcaption>The gripper in action during the competition.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <a class="backlink" href="index.html#awards">← Back to Awards</a>
+
+</div>
+
+<footer>
+  <div class="wrap f-grid">
+    <div>
+      <div class="f-name">Seihwan Jung</div>
+      <p>Seoul National University</p>
+      <p><a href="mailto:sehwan1234@snu.ac.kr">sehwan1234@snu.ac.kr</a></p>
+    </div>
+    <div class="f-links">
+      <a href="index.html">Home</a>
+      <a href="cv.html">CV</a>
+      <a href="index.html#research">Projects</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
