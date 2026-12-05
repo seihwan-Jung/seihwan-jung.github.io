@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Adaptive Gripper for the CED Robocon Robot | Seihwan Jung</title>
+<meta name="description" content="A spring-and-linkage adaptive parallel gripper designed and built for Team 12 Gwanak Dynamics in the Creative Engineering Design Robocon at Seoul National University.">
+<link rel="canonical" href="https://seihwan-jung.github.io/research-robocon-gripper.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Adaptive Gripper for the CED Robocon Robot | Seihwan Jung">
+<meta property="og:description" content="A spring-and-linkage adaptive parallel gripper for a Robocon robot, 2nd place.">
+<meta property="og:image" content="https://seihwan-jung.github.io/media5/gripper_final.jpg">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-name" href="index.html">Seihwan Jung</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cv.html">CV</a></li>
+      <li class="has-sub">
+        <a href="index.html#research">Projects</a>
+        <ul class="subnav">
+          <li><a href="research-stroke-synthetic-imu.html">Synthetic Data Generation for Stroke Rehabilitation Models</a></li>
+          <li><a href="research-passive-abd-hand.html">Enhancing Grasp Stability in Prosthetic Hands via Passive Finger Abduction/Adduction</a></li>
+          <li><a href="research-imu-teleop-arm.html">Wireless IMU Teleoperation of a Robotic Arm</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<header class="pagehead">
+  <div class="wrap">
+    <h1>Adaptive Gripper for the CED Robocon Robot</h1>
+    <p>
+      A spring-and-linkage adaptive parallel gripper, designed and built by me ·
+      Team 12 Gwanak Dynamics, Creative Engineering Design Robocon, SNU (2nd place)
+    </p>
+  </div>
+</header>
+
+<div class="wrap article">
+
+  <section>
+    <h2>Overview</h2>
+    <div class="split-fig">
+      <div>
+        <p>
+          For the Creative Engineering Design Robocon, Team 12 (Gwanak Dynamics) built a competition
+          robot: an engineer car carrying a five-joint robot arm with a gripper, plus a separate line
+          tracer. The work was divided among the team members. <b>I designed and built the gripper
+          entirely by myself</b>; the rest of the robot was shared with my teammates, so this page
+          focuses on the gripper.
+        </p>
+        <p>
+          The design goal for the gripper was to handle diverse objects and place them stably into
+          the car.
+        </p>
+      </div>
+      <figure>
+        <img src="media5/robot_overall.jpg" alt="The team's robot: engineer car with a robot arm and gripper">
+        <figcaption>The team's robot: an engineer car with the robot arm and gripper.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Adaptive Parallel Gripper</h2>
+    <p>
+      The gripper is an <b>adaptive parallel gripper</b> built from springs and a linkage mechanism.
+      It starts in a parallel configuration, and the springs let each finger component rotate
+      independently from that initial position. When it closes on an object, every finger therefore
+      conforms to the object's geometry and the external conditions on its own, so a single
+      mechanism can hold objects of different shapes.
+    </p>
+    <div class="figpair">
+      <figure>
+        <img src="media5/gripper_cad.jpg" alt="CAD model of the adaptive parallel gripper">
+        <figcaption>CAD model of the gripper.</figcaption>
+      </figure>
+      <figure>
+        <img src="media5/gripper_v1.jpg" alt="3D-printed gripper holding a small bottle">
+        <figcaption>Physical model holding an object.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rework Before the Competition</h2>
+    <p>
+      The gripper broke the day before the competition, so I replaced the <b>entire spring
+      assembly</b> and used the chance to improve the design:
+    </p>
+    <ul>
+      <li>The fingertip was redesigned with a <b>larger angle</b>, and only the end section uses a different rubber material.</li>
+      <li>The overall size of the gripper was <b>enlarged</b>.</li>
+    </ul>
+    <div class="figpair">
+      <figure>
+        <img src="media5/gripper_final.jpg" alt="The reworked gripper with the redesigned tips">
+        <figcaption>The reworked gripper used in the competition.</figcaption>
+      </figure>
+      <figure>
+        <img src="media5/tip_cad.jpg" alt="CAD view of the fingertip slope">
+        <figcaption>Fingertip slope in CAD.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <a class="backlink" href="index.html#awards">← Back to Awards</a>
+
+</div>
+
+<footer>
+  <div class="wrap f-grid">
+    <div>
+      <div class="f-name">Seihwan Jung</div>
+      <p>Seoul National University</p>
+      <p><a href="mailto:sehwan1234@snu.ac.kr">sehwan1234@snu.ac.kr</a></p>
+    </div>
+    <div class="f-links">
+      <a href="index.html">Home</a>
+      <a href="cv.html">CV</a>
+      <a href="index.html#research">Projects</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
