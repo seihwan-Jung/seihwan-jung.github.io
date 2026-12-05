@@ -220,7 +220,7 @@ p { margin: 0 0 16px; color: var(--ink-2); }
 .work-thumb--sg { flex: 0 0 440px; height: auto; aspect-ratio: 704 / 384; padding: 0; background: #fff; }
 .work-thumb--sg video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .work-thumb--robocon { flex: 0 0 440px; height: auto; aspect-ratio: 794 / 448; padding: 0; background: #fff; }
-.work-thumb--robocon video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.work-thumb--robocon video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .work-thumb--rotvideo video {
   position: absolute; top: 50%; left: 50%;
   width: 240px; height: 300px; object-fit: cover; object-position: left center;
@@ -684,6 +684,9 @@ footer a:hover { color: var(--orange); }
   .work-thumb--videos { flex: none; width: 100%; max-width: 457px; height: auto; aspect-ratio: 457 / 240; }
   .work-thumb--rotvideo { flex: none; width: 300px; max-width: 100%; }
   .work-thumb--plot, .work-thumb--sg, .work-thumb--robocon { flex: none; height: auto; width: 100%; max-width: 440px; }
+  .work-thumb--plot { aspect-ratio: 1620 / 768; }
+  .work-thumb--sg { aspect-ratio: 704 / 384; }
+  .work-thumb--robocon { aspect-ratio: 794 / 448; }
   .tl-item, .entry { grid-template-columns: 1fr; row-gap: 6px; }
   .tl-item > *, .tl-item > .tl-when { grid-column: 1; grid-row: auto; }
 }
