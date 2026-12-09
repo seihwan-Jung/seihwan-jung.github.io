@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Synthetic Data Generation for Stroke Rehabilitation Models | Seihwan Jung</title>
-<meta name="description" content="A simulation framework that generates synthetic wrist-IMU data of stroke rehabilitation exercises (finger-to-nose, block placement). A new Brain model brings generated data much closer to real recordings.">
+<meta name="description" content="A simulation framework that generates synthetic wrist-IMU data of stroke rehabilitation exercises (finger-to-nose, block placement). A new Brain model lowers the classifier AUC against real recordings from 0.86 to 0.65 (FTN) and from 1.00 to 0.77 (block placement).">
 <link rel="canonical" href="https://seihwan-jung.github.io/research-stroke-synthetic-imu.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Synthetic IMU Data for Stroke Rehabilitation | Seihwan Jung">
 <meta property="og:description" content="A new Brain model for synthetic wrist-IMU data of rehabilitation movements, evaluated with classifier two-sample tests against real recordings.">
-<meta property="og:image" content="https://seihwan-jung.github.io/media4/block_synthetic_poster.jpg">
+<meta property="og:image" content="https://seihwan-jung.github.io/media4/block_demo_poster.jpg">
 
 <link rel="stylesheet" href="style.css">
 </head>
@@ -53,9 +53,9 @@
         <p>
           Structured rehabilitation is essential after a stroke, and a low-cost IMU worn on the
           wrist could support models that help improve upper-limb motor function. Training such
-          models needs IMU signals of rehabilitation movements, but recording them from people is
-          slow and expensive. So the goal is to <b>synthesize</b> these signals with a simulation
-          framework made of three models: a <b>Brain model</b> that generates the movement
+          models needs large amounts of IMU data of rehabilitation movements, but recording them from
+          people is slow and expensive. So the goal is to <b>synthesize</b> these signals with a
+          simulation framework made of three models: a <b>Brain model</b> that generates the movement
           trajectory, a <b>kinematic model</b> that computes the arm motion, and a <b>sensor
           model</b> that adds noise.
         </p>
@@ -64,16 +64,19 @@
           <figcaption style="font-size:12.5px; color:var(--ink-3); margin-top:6px;">Structure of the simulation framework. The Brain model (red) is the part replaced in this work.</figcaption>
         </figure>
         <p>
-          My work replaces the Brain model. The existing one hands the five arm joint angles to
-          the kinematic model as step functions, so the synthetic signals are easy to tell apart
-          from real ones: a random-forest discriminator separated them with an accuracy of 0.92,
-          and the median angular rate was about 28% lower than in real movements. The new Brain
-          model generates richer movement plans that vary the way real movements vary.
+          My work replaces the Brain model. The existing one hands the five arm joint angles to the
+          kinematic model as step functions, and two gaps to real recordings remain: the median
+          angular rate is about 28% lower than in real movements, and the slow tail of long real
+          movements is not reproduced at all. The earlier random-forest discriminator (accuracy 0.92)
+          relied mostly on the smallest angular speed during the movement, which measures the
+          sensor's noise floor rather than the movement. The new Brain model generates richer
+          movement plans that vary the way real movements vary, and is tested only on the filtered
+          movement itself.
         </p>
       </div>
       <figure class="figure overview-fig">
-        <video src="media4/block_synthetic.mp4" poster="media4/block_synthetic_poster.jpg" autoplay muted loop playsinline controls preload="metadata" class="vid-cap"></video>
-        <figcaption>A generated block-placement trial, played on the Blender character.</figcaption>
+        <img src="media4/tasks.jpg" alt="The two tasks on the framework's Blender character: finger-to-nose in four steps and block placement in four steps">
+        <figcaption>The two tasks, shown on the framework's character with joint angles of generated trials (red band: the wrist IMU).</figcaption>
       </figure>
     </div>
   </section>
@@ -84,27 +87,31 @@
       <div>
         <p>
           The dataset holds wrist-IMU recordings (6 channels at 100 Hz: three-axis acceleration and
-          angular velocity) of one healthy participant performing two standard clinical
-          exercises, 99 recordings each.
+          angular velocity) of one healthy participant performing two standard clinical exercises,
+          99 recordings each. <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the
+          index finger to the nose, holds it briefly (the <i>dwell</i>), and returns. <b>Block
+          placement</b>, based on the ARAT grasp subtest, reaches for a block, grasps it, lifts it onto
+          a shelf, releases it and returns: three paths separated by the grasp and the release.
         </p>
         <p>
-          <b>Finger-to-nose (FTN)</b>, from the Fugl-Meyer Assessment, moves the index finger to the
-          nose, holds it briefly (the <i>dwell</i>), and returns. <b>Block placement</b>, based on the
-          ARAT grasp subtest, reaches for a block, grasps, transports and releases it, and returns,
-          a chain of five movements.
+          Only the motion of the wrist is recorded, so the joint-angle trajectories behind it have to
+          be <b>inferred</b>. Movement is detected where the angular-velocity magnitude exceeds
+          20 deg/s, and the signals are low-pass filtered at 6 Hz (zero-phase Butterworth). Below
+          6 Hz lie 99.7% of the gyroscope power of an FTN recording and 94.2% of a block recording
+          (median), so the filter keeps the movement while removing the 8–12 Hz tremor component and
+          sensor noise. A recording that ends while the arm is still fast (&gt; 50 deg/s) counts as
+          <i>truncated</i>: 79 FTN and 81 block recordings are complete. Truncated recordings are used
+          only up to where they stop; the plan density and the evaluation use complete ones only.
         </p>
         <p>
-          Only the motion of the wrist is recorded, so the arm's joint-angle trajectories behind it
-          have to be <b>inferred</b>. Preprocessing detects movement where the angular-velocity
-          magnitude exceeds 20 deg/s and applies a 6 Hz zero-phase Butterworth low-pass filter. Every
-          recording shows the same structure: a short motion at the start, a main movement with one or
-          two speed peaks, small corrective motions at the end, and continuous small oscillations in
-          between. The Brain model has one part for each of these.
+          Every recording shows the same structure: a short motion at the start, a main movement with
+          one or two speed peaks, small corrective motions at the end, and continuous small
+          oscillations in between. The Brain model has one part for each of these.
         </p>
       </div>
       <figure>
         <img src="media4/speed_profile.jpg" alt="Angular speed of one FTN recording and one block placement recording with their movement phases">
-        <figcaption>Angular speed of one recording per task: (1) start motion, (2–3) acceleration and deceleration, (4) dwell, (5) return, (6) corrective motion.</figcaption>
+        <figcaption>Angular speed of one recording per task: (1) start motion, (2–3) acceleration and deceleration, (4) dwell at the nose (FTN), (5) return, (6) corrective motion; block placement stops at the grasp and the release.</figcaption>
       </figure>
     </div>
   </section>
@@ -121,12 +128,13 @@
           every trial, adds the corrections and runs it through the simulator.
         </p>
         <p>
-          The <b>simulator</b> <i>S(θ, a, D, seed)</i> is shared by all stages: the plan is expanded to a
-          joint-angle reference, a delayed PD controller drives the five arm joints along it, forward
-          kinematics gives wrist position and forearm orientation, and the sensor model converts that
-          into acceleration and angular velocity with noise. I made the PD loop stiffer than the
-          original (K<sub>P</sub> doubled, damping ratio 1), because the original smoothed away the fast
-          corrective motions and left a bias at the end of every movement.
+          The <b>simulator</b> is shared by all stages: the plan is expanded to a joint-angle
+          reference, a delayed PD controller drives the five arm joints along it, forward kinematics
+          gives wrist position and forearm orientation, and the sensor model converts that into
+          acceleration and angular velocity with noise. I made the PD loop stiffer than the original
+          (K<sub>P</sub> 69.6 → 139.2 s<sup>-2</sup>, damping ratio 1, natural frequency 1.3 → 1.9 Hz),
+          because the original let the arm creep into the target and smoothed away the fast corrective
+          motions, leaving a bias at the end of every movement.
         </p>
       </div>
       <figure>
@@ -137,83 +145,107 @@
 
     <h3 class="sub">Movement plan</h3>
     <p>
-      A plan is a vector of 60 numbers for FTN (174 for block placement). For each movement, every
-      joint follows its own piecewise polynomial curve (cubic for the outbound movement, quartic for
-      the return), split at a <i>knot</i> into two intervals, with zero velocity at both ends and
-      continuous velocity and acceleration at the knot, solved as a small linear system. On top of
-      this main curve the plan carries a <b>start delay</b>, a small <b>hump</b> (the short motion before
-      the main movement) and two <b>secondary submovements</b> that cover the last part of the distance
-      to the target, imitating the corrective motions at the end. Block placement chains five such
-      movements through four <i>via</i> postures, with pauses at grasp and release.
+      Every movement is planned from three parts seen in the recordings. The <b>main movement</b>:
+      each joint follows its own piecewise polynomial curve through one or more <i>knots</i>, with zero
+      velocity at both ends and continuous velocity and acceleration at the knots (solved as a small
+      linear system), after its own <b>start delay</b>. In FTN the outbound curve is cubic and the
+      return quartic, which starts like a minimum-jerk movement (zero acceleration) and ends like the
+      cubic. A short <b>hump</b> adds the brief motion before the main movement, and two
+      <b>secondary submovements</b> with a minimum-jerk profile cover the last part of the distance,
+      imitating the corrective motions at the end. Because the PD loop would smooth these fast
+      submovements away, the Brain solves the loop equation backwards (an <b>inverse model</b>) and
+      sends the command that makes the arm actually follow them.
+    </p>
+    <p>
+      The FTN plan has <b>60</b> values. The block plan has <b>182</b>: three cubic paths with two or
+      three knots per joint, two extra out-and-back submovements per path, the pauses at grasp and
+      release, the release posture, and the trunk's lean towards the shelf. The joint angles are not
+      recorded, so the rest, grasp and release postures come from the framework's healthy takes and
+      are adjusted until the sensor sees the gravity direction each recording shows at rest, grasp and
+      release (in one recording, the mismatch falls from 13° and 27° to about 1°). The table, shelf and bookcase are modeled as
+      boxes so the fit can keep the arm out of the furniture.
     </p>
 
     <h3 class="sub">Stage 1: fitting plans with CMA-ES</h3>
+    <p>
+      For each FTN recording, the plan is found by minimizing a six-term loss:
+      <i>L = E<sub>sig</sub> + 4·E<sub>shape</sub> + E<sub>tvp</sub> + 10<sup>-3</sup>E<sub>prior</sub> + E<sub>box</sub> + E<sub>done</sub></i>.
+      <i>E<sub>sig</sub></i> compares simulated and real signals sample by sample, normalized by each
+      channel's variance, allowing a time shift of ±0.4 s and weighting the first 0.3 s of every
+      movement six times more. <i>E<sub>shape</sub></i> compares the speed-normalized shape of each
+      movement at 20 points, <i>E<sub>tvp</sub></i> the time to the velocity peak,
+      <i>E<sub>prior</sub></i> keeps plans near sensible defaults, <i>E<sub>box</sub></i> penalizes
+      values outside physical bounds, and <i>E<sub>done</sub></i> penalizes a trial that never
+      completes. Block placement adds five terms: the angular speed on a log scale
+      (<i>E<sub>log</sub></i>, without it the fits rushed through the slow parts), path and pause
+      durations, the peak speed of each path, a plan still running after the real arm stopped, and
+      penetration into the furniture.
+    </p>
     <div class="split-fig">
       <div>
         <p>
-          For each recording, the plan is found by minimizing a six-term loss:
-          <i>L = E<sub>sig</sub> + 4·E<sub>shape</sub> + E<sub>tvp</sub> + 10<sup>-3</sup>E<sub>prior</sub> + E<sub>box</sub> + E<sub>done</sub></i>.
-          <i>E<sub>sig</sub></i> compares simulated and real gyroscope and acceleration signals sample by
-          sample, normalized by each channel's variance, allowing a time shift of ±0.4 s and weighting
-          the start of every movement six times more. <i>E<sub>shape</sub></i> compares the speed
-          profile of each movement segment, <i>E<sub>tvp</sub></i> the time to the velocity peak,
-          <i>E<sub>prior</sub></i> keeps plans near sensible defaults, <i>E<sub>box</sub></i> penalizes
-          values outside physical bounds, and <i>E<sub>done</sub></i> penalizes a trial in which the arm
-          never reaches the nose and returns.
+          The loss is not differentiable through the simulator, so I use <b>CMA-ES</b>, an evolution
+          strategy that keeps a Gaussian search distribution over plans. Each generation draws
+          4 + ⌊3 ln P⌋ candidates (16 for FTN, 19 for block), simulates each, moves the mean toward a
+          weighted average of the best half, and adapts the step size and covariance. Because the
+          approach to the target (five nose postures; top, side or oblique for the block) is not
+          observed, each recording is first fitted with every approach for 150 generations, and the best
+          one is continued.
         </p>
         <p>
-          The loss is not differentiable through the simulator, so I use <b>CMA-ES</b>, an
-          evolution strategy that keeps a Gaussian search distribution over plans. Each generation draws
-          16 candidate plans, simulates each, moves the mean toward a weighted average of the best 8, and
-          adapts the step size and covariance. Every fit runs for 600 generations from a default plan.
-          Because the nose posture is unobserved, each recording is first fitted with all five
-          approach postures for 150 generations, and the best one is continued to 600.
-        </p>
-        <p>
-          Over the 98 FTN recordings, the median best loss falls from <b>8.2 to 0.86</b>, while the step
-          size shrinks until the candidates cluster around the best plan.
+          Over the 98 FTN fits (600 generations), the median best loss falls from <b>8.1 to 0.86</b>
+          while the step size shrinks until the candidates cluster around the best plan. Block fits run
+          1000 generations, since the loss is still falling at 600 (median 16.1 → 12.7 from generation
+          600 to 1000).
         </p>
       </div>
       <figure>
-        <img src="media4/cmaes_progress.jpg" alt="CMA-ES progress over 600 generations: loss decreasing from about 8 to below 1, and step size shrinking">
+        <img src="media4/cmaes_progress.jpg" alt="CMA-ES progress over 600 generations for FTN: loss decreasing from about 8 to below 1, and step size shrinking">
         <figcaption>FTN, 98 fits: loss of the best candidate so far (top) and step size σ (bottom), median with 10–90% band.</figcaption>
       </figure>
     </div>
 
     <h3 class="sub">Stage 2: density of plans and three corrections</h3>
     <p>
-      <b>Kernel density estimate with factor analysis.</b> The 98 fitted plans are standardized, and
-      their correlations are described with a 2-factor factor analysis, because 98 plans are too few to
-      estimate a full 60×60 covariance. A new plan picks one fitted plan at random and mixes in a
-      correlated random change: <i>Z̃ = √(1−h²)·Z<sub>i</sub> + h·η</i> with <i>h = 0.2</i>, a
-      mixture of narrow kernels, so draws stay near real plans instead of falling between them.
+      <b>Kernel density estimate with factor analysis.</b> The plans of the complete recordings (79 FTN,
+      81 block) are standardized, and their correlations are described with a 2-factor factor
+      analysis, because so few plans cannot estimate a full covariance (1830 entries for FTN, 16 653
+      for block). A new plan picks one fitted plan at random and mixes in a correlated random change:
+      <i>Z̃ = √(1−h²)·Z<sub>i</sub> + h·η</i> with <i>h = 0.2</i>. The factor √(1−h²) keeps the spread
+      of the new plans equal to that of the fitted ones, and the mixture of narrow kernels keeps draws
+      near real plans instead of falling between them.
     </p>
     <p>
-      <b>Phase-locked correction template.</b> A fitted plan still misses a movement shape that appears
-      in almost every recording. I estimate the mean difference between the real and the simulated
-      angular-velocity shape as a function of movement phase, by a fixed-point iteration (six updates),
-      and add it to every trial at 0.75 strength.
+      <b>Phase-locked correction template.</b> A piecewise polynomial gives a smooth speed profile but
+      misses finer details that appear in almost every recording. I estimate the mean difference
+      between the real and simulated gyroscope shape as a function of movement phase, map it onto the
+      five joints through the arm's Jacobian (damped pseudo-inverse), and refine it by a fixed-point
+      iteration (six updates), since the PD loop passes on only part of a command. Generated trials
+      add it at 0.75 strength.
     </p>
     <p>
-      <b>Random corrective events.</b> Real movements contain extra speed-ups and slow-downs whose
-      place and size vary. Each movement gets a Poisson(1) number of events (at most 3), at a random
-      phase, each shaped like a zero-area Mexican-hat pulse <i>ψ(x) = (1−x²)e<sup>−x²/2</sup></i> with a
-      log-normally distributed size (median 40% of the mean speed).
+      <b>Random corrective events.</b> Real movements contain extra speed-ups and slow-downs whose place
+      and size vary. Each movement gets a Poisson(1) number of events (at most 3), at a random phase,
+      each shaped like a zero-area Mexican-hat pulse <i>ψ(x) = (1−x²)e<sup>−x²/2</sup></i> with a
+      log-normal size (median 40% of the mean speed), applied along the direction the forearm already
+      turns.
     </p>
     <p>
       <b>AR-HMM corrections.</b> A small continuous wobble remains on all three gyroscope axes. It is
-      generated by an autoregressive hidden Markov model with 4 hidden states and order 3, whose
-      parameters are estimated by expectation maximization from the residual between real signals and
-      the simulated fits. The number of states and the order were chosen by 5-fold cross-validation of
-      the log-likelihood.
+      generated by an autoregressive hidden Markov model with 4 hidden states and order 3 (chosen by
+      5-fold cross-validation), fitted by expectation maximization to the residual between real
+      signals and the simulated fits, and faded in and out at both ends of a movement. For block
+      placement, adding the residual directly raised the forearm speed (median 102 against 67 deg/s
+      in the recordings), so the residual is applied in a direction-preserving way: it may turn the
+      rotation axis, but only its parallel part changes the speed.
     </p>
 
     <h3 class="sub">Stage 3: generation</h3>
     <p>
-      For every new trial: draw a plan from the KDE, add the template, events and AR-HMM sequence to
-      the joint-angle reference, and simulate with execution noise and sensor noise switched on. The
-      trial's dwell time is given as input (FTN), so unlimited, diverse trials can be generated from
-      the 98 fitted plans.
+      For every new trial: pick a recording, draw a plan around it from the KDE (keeping its
+      approach), add the template, events and AR-HMM sequence to the joint-angle reference, and
+      simulate with execution and sensor noise. For FTN the dwell time is an input, so unlimited,
+      diverse trials can be generated from the fitted plans.
     </p>
   </section>
 
@@ -222,13 +254,13 @@
     <p>
       Realism is measured with a <b>classifier two-sample test (C2ST)</b>: if a classifier cannot tell
       generated trials from real recordings, its AUC on unseen trials is 0.5. Each trial is reduced to
-      four duration-corrected features of the low-pass filtered angular speed, none of which was used
-      to build the generator: <b>speed metric</b> (mean speed over peak speed), <b>jerk metric</b> (mean
+      four duration-corrected features of the 6 Hz filtered angular speed, none of which was used to
+      build the generator: <b>speed metric</b> (mean speed over peak speed), <b>jerk metric</b> (mean
       absolute jerk over peak speed), <b>MAPR</b> (share of time above 10% of peak speed) and the
-      <b>number of speed peaks</b>. These are standard measures for assessing movement after stroke, and
-      the correction removes the trivial effect that slower movements are less smooth. Because the
-      classifier sees only the filtered movement, sensor noise (which the earlier discriminator
-      relied on) cannot give the synthetic data away.
+      <b>number of speed peaks</b>. These are standard measures for assessing movement after stroke;
+      the duration correction removes the trivial effect that slower movements are less smooth.
+      Because the classifier sees only the filtered movement, sensor noise cannot give the synthetic
+      data away. Six generated sets of 400 trials are tested, and the mean over the sets is reported.
     </p>
     <div class="figpair">
       <figure>
@@ -237,82 +269,132 @@
       </figure>
       <figure>
         <img src="media4/classifier_nn.jpg" alt="Classifier network: four features, 20 ReLU hidden units, sigmoid output">
-        <figcaption>The classifier: a neural network with one hidden layer of 20 ReLU units and a sigmoid output (121 parameters), trained with cross-entropy plus L2 penalty (α = 10) using Adam, with early stopping.</figcaption>
+        <figcaption>The classifier: one hidden layer of 20 ReLU units and a sigmoid output (121 parameters), trained with cross-entropy plus L2 penalty (α = 10) using Adam, with early stopping.</figcaption>
       </figure>
     </div>
-    <p>
-      To see which features the network relies on, I also permute one feature at a time and measure how
-      much the test AUC drops, next to the AUC of each feature alone.
-    </p>
   </section>
 
   <section>
     <h2>Results</h2>
     <p>
-      Against the real recordings, the classifier separates the new generated trials with an AUC of
-      <b>0.62 for FTN</b> and <b>0.79 for block placement</b>, compared with 0.86 and 1.00 for
-      the trials of the existing Brain model. For FTN the accuracy (0.52) is close to chance, while
-      block placement is still clearly distinguishable.
+      The classifier separates the generated trials from the real recordings with an AUC of
+      <b>0.65 for FTN</b> (range over sets 0.64–0.68, accuracy 0.57) and <b>0.77 for block
+      placement</b> (0.74–0.78, accuracy 0.68). For FTN the network's outputs stay close to 0.5 for
+      real and generated trials alike, so the accuracy is near chance; block placement is still
+      clearly distinguishable.
     </p>
-
-    <table>
-      <thead>
-        <tr><th>Task</th><th>Existing Brain model (AUC)</th><th>This work (AUC)</th><th>This work (accuracy)</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Finger-to-nose</td><td>0.86</td><td><b>0.62</b></td><td>0.52</td></tr>
-        <tr><td>Block placement</td><td>1.00</td><td><b>0.79</b></td><td>0.71</td></tr>
-      </tbody>
-    </table>
-
     <div class="video-compare">
       <figure>
         <img src="media4/classifier_hist.jpg" alt="Distribution of classifier output for real and generated trials, FTN and block placement">
-        <figcaption>Classifier output on real (black) and generated (orange) trials.</figcaption>
+        <figcaption>Classifier output on real (black) and generated (red) trials, one generated set.</figcaption>
       </figure>
       <figure>
         <img src="media4/classifier_roc.jpg" alt="ROC curves of the classifier two-sample test for FTN and block placement">
-        <figcaption>ROC curves; the FTN curves stay close to chance.</figcaption>
+        <figcaption>ROC curves of the 50 draws; the FTN curves stay close to chance.</figcaption>
       </figure>
     </div>
-
     <p>
-      The new model also fixes the speed gap of the old one: the median angular speed of the
-      existing FTN takes was 26% below the recordings, while the new trials (122 deg/s) sit close
-      to the real median (132 deg/s). For block placement, the old model reached almost four times
-      the peak speed of the recordings; the new one stays at 208 deg/s against 188 deg/s.
+      Permuting one feature at a time shows what the network relies on. For FTN no feature stands out:
+      speed peaks, jerk metric and speed metric each drop the AUC by less than 0.05, and the only
+      visible flaw is a small group of generated trials with long, almost stationary stretches. For
+      block placement MAPR matters most (drop 0.18): the recordings spend more time almost at rest,
+      at the grasp, the release and within the paths, than the generated trials, which are also faster
+      (median speed 84 against 67 deg/s).
     </p>
   </section>
 
   <section>
-    <h2>Generated Examples</h2>
+    <h2>Improvement over the Existing Brain Model</h2>
     <p>
-      Generated trials (solid) laid over the real recording each was drawn from (dashed), for FTN
-      and for block placement. Shape, timing and amplitude follow the recording, but a trial is not
-      a copy: plan, corrections and noise are drawn anew. The same trials can be played on a 3D
-      character in Blender through the arm model.
+      To isolate what the new Brain model changes, the takes of the existing framework (99 FTN, 100
+      block) are put through the same forward kinematics, sensor model, features and classifier, so
+      the two sides differ only in the Brain model.
     </p>
-    <div class="figpair">
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Existing Brain model<br>AUC / accuracy</th><th>This work<br>AUC / accuracy</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Finger-to-nose</td><td>0.86 / 0.78</td><td><b>0.65</b> / 0.57</td></tr>
+        <tr><td>Block placement</td><td>1.00 / 1.00</td><td><b>0.77</b> / 0.68</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The scatter plots show every pair of the four features. For FTN the existing takes (blue) overlap
+      the recordings (black) but sit towards low values in every feature; each feature alone already
+      separates them (AUC 0.71–0.86, against 0.52–0.66 for the new trials). For block placement the
+      existing takes do not overlap the recordings at all, while the new trials (red) cover the same
+      region.
+    </p>
+    <div class="figpair figpair--tall">
       <figure>
-        <img src="media4/trial_gyro_ftn.jpg" alt="A generated FTN trial over its source recording across six IMU channels">
-        <figcaption>FTN: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
+        <img src="media4/compare_scatter_ftn.jpg" alt="Pair plot of the four duration-corrected features for FTN: real recordings, this work and the existing Brain model">
+        <figcaption>FTN: real recordings (black, 79), this work (red, 2400 trials of six sets), existing Brain model (blue, 99 takes). Diagonal: distribution of each feature.</figcaption>
       </figure>
       <figure>
-        <img src="media4/trial_gyro_block.jpg" alt="A generated block placement trial over its source recording across six IMU channels">
-        <figcaption>Block placement: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
+        <img src="media4/compare_scatter_block.jpg" alt="Pair plot of the four duration-corrected features for block placement: real recordings, this work and the existing Brain model">
+        <figcaption>Block placement: real recordings (black, 81), this work (red), existing Brain model (blue, 100 takes).</figcaption>
       </figure>
     </div>
     <div class="split-fig">
       <div>
         <p>
-          FTN on the Blender character at mid-outbound, at the nose, mid-return and end of return.
-          The top row is the existing Brain model and rows 2 to 4 are generated trials. The red band
-          on the wrist is the IMU. Every generated trial reaches the nose, but the path of the hand
-          differs between trials.
+          <b>Speed.</b> During the movement, the median angular speed of the existing FTN takes is 26%
+          below the recordings (97 against 132 deg/s); the new trials reach 119 deg/s at the same peak
+          speed (343 deg/s). For block placement, the existing takes reach almost four times the peak
+          speed of the recordings (732 against 188 deg/s); the new trials stay at 249 deg/s.
+        </p>
+        <p>
+          <b>The two gaps the framework left open.</b> On the framework's own measures, the median
+          angular rate of the new FTN trials lies 9% below the recordings instead of 19%. And the slow
+          tail is now reproduced: the longest existing take lasts 3.56 s, but 15% of the recordings and
+          23% of the new trials are longer, and the 95th percentile of the movement span is 4.3 s
+          against 4.2 s for the recordings and only 3.4 s for the existing takes.
+        </p>
+        <p>
+          The improvement is not uniform: the high-pass filtered (dynamic) acceleration of the new FTN
+          trials is higher than in the recordings, especially in the upper tail, while the existing
+          takes match it more closely. The evaluation uses the angular speed only and does not see this.
         </p>
       </div>
       <figure>
+        <img src="media4/compare_span.jpg" alt="Distribution of FTN movement span for real, existing and new trials, with example speed curves">
+        <figcaption>FTN movement span: shaded, spans longer than every existing take. Below, a long recording, a long generated trial and the longest existing take.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Generated Examples</h2>
+    <p>
+      Generated trials (solid) laid over the real recording each was drawn around (dashed), for FTN
+      and for block placement. Shape, timing and amplitude follow the recording, but a trial is not a
+      copy: plan, corrections and noise are drawn anew.
+    </p>
+    <div class="figpair">
+      <figure>
+        <img src="media4/trial_gyro_ftn.jpg" alt="A generated FTN trial over its source recording, gyroscope axes">
+        <figcaption>FTN: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
+      </figure>
+      <figure>
+        <img src="media4/trial_gyro_block.jpg" alt="A generated block placement trial over its source recording, gyroscope axes">
+        <figcaption>Block placement: one generated trial (solid) over its source recording (dashed), gyroscope axes.</figcaption>
+      </figure>
+    </div>
+    <p>
+      The same trials can be played on the framework's 3D character in Blender. The top row is a take of
+      the existing framework and rows 2 to 4 are generated trials; the red band on the wrist is the IMU.
+      Every generated FTN trial reaches the nose by a different path, and generated block trials reach up to
+      the shelf.
+    </p>
+    <div class="figpair">
+      <figure>
         <img src="media4/blender_ftn.jpg" alt="FTN played on a Blender character: existing Brain model on top, three generated trials below">
+        <figcaption>FTN at mid-outbound, at the nose, mid-return and end of return.</figcaption>
+      </figure>
+      <figure>
+        <img src="media4/blender_block.jpg" alt="Block placement played on a Blender character: framework take on top, three generated trials below">
+        <figcaption>Block placement at the grasp, mid-transport, the release and the end of return.</figcaption>
       </figure>
     </div>
   </section>
@@ -321,17 +403,18 @@
     <h2>Limitations</h2>
     <p>
       The data comes from <b>one healthy participant</b> (79 complete FTN and 81 complete block
-      recordings), so the generator has not been tested on other people or on patients. The
-      evaluation uses the same recordings the plans were fitted to; too few recordings exist to set
-      some aside as a test set, so it shows realism, not generalization to new recordings. Block
-      placement is still separable (lower mean speed relative to the peak, more speed peaks).
+      recordings), so the generator has not been tested on other people or on patients. No recordings
+      were held out: the C2ST compares generated trials with the same recordings the plans were fitted
+      to, so it shows realism, not generalization to unseen recordings. Two of the four evaluation
+      features (speed peaks, jerk metric) are related to features used to choose FTN hyperparameters,
+      so that check is independent in the features it uses but not fully in what they measure.
     </p>
     <p>
-      A single wrist IMU does not measure where the hand is. A generated trial is a plausible
-      <i>wrist-IMU signal</i>, but its joint-angle path and hand path need not be realistic; in the
-      Blender playback of generated block trials, for example, the hand stays near table height
-      instead of lifting the block onto the shelf. Whether the synthetic signals actually help train
-      models for stroke patients has not been tested yet.
+      The classifier sees only four features of the angular speed; a trial can still differ in other
+      properties, such as the higher dynamic acceleration of the FTN trials. A single wrist IMU gives the
+      forearm's rotation and tilt but not where the hand is: the block postures and the trunk motion
+      come from the framework's takes, so the hand path is plausible but not measured. Generated block
+      trials are still faster than the recordings and spend less time almost at rest.
     </p>
   </section>
 
@@ -339,9 +422,27 @@
     <h2>Bachelor's Thesis</h2>
     <p>
       <b>Development of a Simulation Framework for Synthetic IMU Data Generation in Medical
-      Rehabilitation: Brain Model</b>, to be published (forthcoming). The thesis and further
-      demos will be added here once finalized.
+      Rehabilitation: Brain Model</b>, to be published (forthcoming). The thesis will be added here
+      once finalized.
     </p>
+  </section>
+
+  <section>
+    <h2>Demo</h2>
+    <p>
+      Generated trials played on the framework's character, next to the wrist-IMU angular speed of the
+      real recording (black) and of the generated trial (blue).
+    </p>
+    <div class="figpair">
+      <figure>
+        <video src="media3/stroke_synthetic.mp4" poster="media3/stroke_synthetic_poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Generated finger-to-nose trial on the Blender character with real and synthetic angular speed"></video>
+        <figcaption>Finger-to-nose.</figcaption>
+      </figure>
+      <figure>
+        <video src="media4/block_demo.mp4" poster="media4/block_demo_poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Generated block placement trial on the Blender character with real and synthetic angular speed"></video>
+        <figcaption>Block placement.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <a class="backlink" href="index.html#research">← Back to all projects</a>
