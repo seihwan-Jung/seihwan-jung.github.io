@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Singapore Embodied AI Challenge for Manufacturing (ECM 2027) | Seihwan Jung</title>
+<meta name="description" content="A policy for a wheeled dual-arm robot that maintains a semiconductor process chamber in simulation: a scripted lid opening followed by a SmolVLA policy fine-tuned on 600 teleoperated demonstrations, scoring 5 of 13 points.">
+<link rel="canonical" href="https://seihwan-jung.github.io/research-ecm2027.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ECM 2027 Simulation Track | Seihwan Jung">
+<meta property="og:description" content="Scripted lid opening plus a SmolVLA policy for chamber maintenance with a wheeled dual-arm robot.">
+<meta property="og:image" content="https://seihwan-jung.github.io/media3/ecm_lidpush_poster.jpg">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-name" href="index.html">Seihwan Jung</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cv.html">CV</a></li>
+      <li class="has-sub">
+        <a href="index.html#research" class="active">Projects</a>
+        <ul class="subnav">
+          <li><a href="research-ecm2027.html">Singapore Embodied AI Challenge for Manufacturing (ECM 2027)</a></li>
+          <li><a href="research-stroke-synthetic-imu.html">Synthetic Data Generation for Stroke Rehabilitation Models</a></li>
+          <li><a href="research-passive-abd-hand.html">Enhancing Grasp Stability in Prosthetic Hands via Passive Finger Abduction/Adduction</a></li>
+          <li><a href="research-imu-teleop-arm.html">Wireless IMU Teleoperation of a Robotic Arm</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<header class="pagehead">
+  <div class="wrap">
+    <h1>Singapore Embodied AI Challenge for Manufacturing (ECM 2027)</h1>
+    <p>
+      A robot policy for semiconductor chamber maintenance · Simulation track
+    </p>
+  </div>
+</header>
+
+<div class="wrap article">
+
+  <section>
+    <h2>Overview</h2>
+    <div class="split-fig">
+      <div>
+        <p>
+          The challenge asks a wheeled dual-arm robot (Galbot) to maintain the process chamber of a
+          semiconductor tool on its own. I solved the lid opening with a scripted motion and the
+          handling of the part and the sponge with a policy learned from demonstrations. The final
+          policy scored <b>5 of 13 points</b> in both of two 60-second simulation runs.
+        </p>
+        <table>
+          <tbody>
+            <tr><td>Robot</td><td>Galbot (dual-arm, wheeled base)</td></tr>
+            <tr><td>Model</td><td>SmolVLA (about 450M parameters)</td></tr>
+            <tr><td>Training data</td><td>600 human demonstrations, about 3.14M frames</td></tr>
+            <tr><td>Input</td><td>3 cameras (head, left wrist, right wrist), joint states</td></tr>
+            <tr><td>Output</td><td>Target poses of both hands, grippers, base motion</td></tr>
+            <tr><td>Tools</td><td>LeRobot, PyTorch, Isaac Sim, Docker, AWS EC2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <video src="media3/ecm_lidpush.mp4" poster="media3/ecm_lidpush_poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="The final policy in simulation: the robot opens the chamber lid, removes the old part, puts it in the box and picks up the sponge"></video>
+        <figcaption>The final run that scored 5 points (60 s of simulation): scripted lid opening, then the policy removes the old part, puts it in the storage box and picks up the sponge.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Mission and Result</h2>
+    <p>
+      The robot performs six steps in order; one episode lasts at most 15 minutes of simulated time.
+      The scores below were measured on the released simulator over the first 60 seconds, not in the
+      organizers' official evaluation.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Step</th><th>Task</th><th>Result</th><th>Score</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Open the chamber lid</td><td>Success</td><td>2 / 2</td></tr>
+        <tr><td>2</td><td>Remove the old part from the chamber</td><td>Success</td><td>1 / 1</td></tr>
+        <tr><td>3</td><td>Put the removed part in the storage box</td><td>Success</td><td>1 / 1</td></tr>
+        <tr><td>4</td><td>Pick up the sponge and wipe five inner faces of the chamber</td><td>Sponge picked up, no wiping</td><td>1 / 6</td></tr>
+        <tr><td>5</td><td>Take out a new part and install it in the chamber</td><td>Not reached</td><td>0 / 2</td></tr>
+        <tr><td>6</td><td>Close the lid</td><td>Not reached</td><td>0 / 1</td></tr>
+        <tr><td></td><td><b>Total</b></td><td></td><td><b>5 / 13</b></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Data</h2>
+    <p>
+      I used the teleoperated human demonstrations released by the organizers: batches 1 to 3 with
+      173, 227 and 200 episodes, 600 in total. Before training they were processed as follows.
+    </p>
+    <ul>
+      <li><b>Smaller state:</b> of the 77 joint values, those unrelated to the task, such as wheel and
+        roller angles, were dropped, leaving 32.</li>
+      <li><b>Base motion as displacement:</b> the speeds of the four wheels were converted into the
+        displacement of the base over 0.5 s (forward, sideways, rotation).</li>
+      <li><b>Lighting:</b> the lighting of every episode was matched to that of the evaluation simulator,
+        and colors were slightly varied during training.</li>
+      <li><b>Stage labels:</b> I labeled the task stages of 50 episodes by hand, trained a classifier on
+        them and labeled the other 550 automatically (cross-validated accuracy 94%).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Building the Final Policy</h2>
+
+    <h3 class="sub">1. Training on the whole task</h3>
+    <p>
+      Starting from the pretrained <code>smolvla_base</code>, the policy was trained on the whole task
+      for 30,000 steps in three phases: 20,000 steps with a single instruction for the whole task,
+      7,500 steps with a different instruction per stage and more weight on the lid opening, and
+      2,500 steps with the single instruction again.
+    </p>
+
+    <h3 class="sub">2. Extra training on the hard stages</h3>
+    <p>
+      Two models branched off the 30,000-step model and were trained separately, each only on the
+      frames of the stages it needs, selected with the stage labels: a <b>part model</b> on picking the
+      part and placing it in the box (2,500 steps) and a <b>sponge model</b> on picking up the sponge
+      (1,500 steps).
+    </p>
+
+    <h3 class="sub">3. Merging the two models</h3>
+    <p>
+      The weights of the two models were averaged 50:50 into one policy. The idea comes from RETAIN
+      [1], which mixes the weights before and after fine-tuning; here it is applied to two models that
+      learned different stages of the task.
+    </p>
+<pre style="font-size:13px; line-height:1.5; overflow-x:auto; background:#f6f6f6; padding:14px 16px;">
+smolvla_base ─ whole task 30,000 steps ─┬─ part stages 2,500 steps ───┐
+                                        │                             ├─ 50:50 average → final policy
+                                        └─ sponge stage 1,500 steps ──┘</pre>
+
+    <h3 class="sub">4. Scripted lid opening</h3>
+    <p>
+      The lid has to swing far open about its hinge, and the learned policy alone could not open it
+      reliably: the 20,000-step model without a script scored only 1 point in both runs. So this part
+      is a hand-written motion:
+    </p>
+    <ol>
+      <li>The script drives up to the chamber and pushes the lid open.</li>
+      <li>It backs off 10 cm and turns the elbow, so the elbow does not catch on the chamber opening.</li>
+      <li>It moves in front of the part and lowers the hand right above it.</li>
+      <li>From here the policy takes over: it removes the part, puts it in the box and picks up the sponge.</li>
+    </ol>
+    <p>
+      The policy predicts 50 action steps at a time, executes 30 of them (0.6 s) and then predicts again.
+    </p>
+  </section>
+
+  <section>
+    <h2>Experiments</h2>
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Script</th><th>Executed steps</th><th>Scores (60 s runs)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Whole task, 30,000 steps</td><td>Earlier version</td><td>20</td><td>2, 3, 3</td></tr>
+        <tr><td>Part model</td><td>Final version</td><td>20</td><td>5, 5, 3</td></tr>
+        <tr><td>Merged model</td><td>Final version</td><td>20</td><td>3, 5</td></tr>
+        <tr><td><b>Merged model (final)</b></td><td><b>Final version</b></td><td><b>30</b></td><td><b>5, 5</b></td></tr>
+        <tr><td>Merged model retrained with batch 4</td><td>Final version</td><td>30</td><td>3, 3</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Adding the 300 demonstrations of batch 4 (900 in total) did not raise the score, so the model
+      trained on 600 demonstrations was kept as the final one.
+    </p>
+  </section>
+
+  <section>
+    <h2>What I Learned</h2>
+    <ul>
+      <li><b>The biggest gain came from the hand-off between script and policy.</b> Keeping the part model
+        unchanged and moving the robot's standing position 10 cm forward raised the score from 2–3 to 3–5
+        points.</li>
+      <li><b>A lower training loss did not mean a higher score.</b> Training with batch 4 lowered the loss
+        normally, but scored lower in simulation.</li>
+      <li><b>Not everything has to be learned.</b> Fixed motions worked better as a script, and object
+        handling as a policy.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Limitations</h2>
+    <ul>
+      <li>Each setting was run only 2–3 times, so settings with similar scores cannot be ranked with confidence.</li>
+      <li>The script uses a fixed chamber position, so performance may drop if the position changes.</li>
+      <li>Scores cover only the first 60 seconds. The wiping step, which carries the most points, and the
+        steps after it are not solved yet.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>References</h2>
+    <p style="font-size:14px;">[1] RETAIN, arXiv:2512.08333.</p>
+  </section>
+
+  <a class="backlink" href="index.html#research">← Back to all projects</a>
+
+</div>
+
+<footer>
+  <div class="wrap f-grid">
+    <div>
+      <div class="f-name">Seihwan Jung</div>
+      <p>Seoul National University</p>
+      <p><a href="mailto:sehwan1234@snu.ac.kr">sehwan1234@snu.ac.kr</a></p>
+    </div>
+    <div class="f-links">
+      <a href="index.html">Home</a>
+      <a href="cv.html">CV</a>
+      <a href="index.html#research">Projects</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
