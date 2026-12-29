@@ -56,7 +56,7 @@
           wrist could support models that help improve upper-limb motor function. Training such
           models needs large amounts of IMU data of rehabilitation movements, but recording them from
           people is slow and expensive. So the goal is to <b>synthesize</b> these signals with a
-          simulation framework made of three models: a <b>Brain model</b> that generates the movement
+          simulation framework: a <b>Brain model</b> that generates the movement
           trajectory, a <b>kinematic model</b> that computes the arm motion, and a <b>sensor
           model</b> that adds noise.
         </p>
@@ -68,10 +68,10 @@
           My work replaces the Brain model. The existing one hands the five arm joint angles to the
           kinematic model as step functions, and two gaps to real recordings remain: the median
           angular rate is about 28% lower than in real movements, and the slow tail of long real
-          movements is not reproduced at all. The earlier random-forest discriminator (accuracy 0.92)
+          movements is not reproduced at all. The earlier discriminator (accuracy 0.92)
           relied mostly on the smallest angular speed during the movement, which measures the
           sensor's noise floor rather than the movement. The new Brain model generates richer
-          movement plans that vary the way real movements vary, and is tested only on the filtered
+          movement plans that vary the way real movements vary, and is tested only on the
           movement itself.
         </p>
       </div>
@@ -97,7 +97,7 @@
         <p>
           Only the motion of the wrist is recorded, so the joint-angle trajectories behind it have to
           be <b>inferred</b>. Movement is detected where the angular-velocity magnitude exceeds
-          20 deg/s, and the signals are low-pass filtered at 6 Hz (zero-phase Butterworth). Below
+          20 deg/s, and the signals are low-pass filtered at 6 Hz (Butterworth). Below
           6 Hz lie 99.7% of the gyroscope power of an FTN recording and 94.2% of a block recording
           (median), so the filter keeps the movement while removing the 8–12 Hz tremor component and
           sensor noise. A recording that ends while the arm is still fast (&gt; 50 deg/s) counts as
@@ -124,7 +124,7 @@
         <p>
           The Brain model produces the movement plan that drives the rest of the framework. It works
           in three stages. <b>Stage 1</b> fits one movement plan to every real recording by
-          optimization. <b>Stage 2</b> turns the fitted plans into a generative model: a density over
+          optimization(CMA-ES). <b>Stage 2</b> turns the fitted plans into a generative model: a density over
           plans plus three corrections the plan itself cannot carry. <b>Stage 3</b> draws a new plan for
           every trial, adds the corrections and runs it through the simulator.
         </p>
@@ -420,7 +420,7 @@
   </section>
 
   <section>
-    <h2>Bachelor's Thesis</h2>
+    <h2>Thesis</h2>
     <p>
       <b>Enhancing a Synthetic IMU Framework for Stroke Rehabilitation through a Data-Driven
       Brain Model</b>. To be submitted to a journal or conference.
